@@ -57,7 +57,7 @@ Relational database schema centered around role inheritance (`User` ISA `Student
 - **`Resolution`:** `resolutionId` (PK), `details`, `resolvedAt`
 - **`Notification`:** `notificationId` (PK), `message`, `sentAt`, `isRead`
 
-![Entity-Relationship Diagram](./IMAGE/Erd.jpg)
+![Entity-Relationship Diagram](./IMAGE/UniVoice_ERD_Admin.drawio.png)
 
 ---
 
