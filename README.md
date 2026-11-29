@@ -1,10 +1,10 @@
-# UniVoice 🎓📢
+# UniVoice 
 
 **UniVoice** is a student-led university complaint and suggestions platform designed to streamline communication between students and university department staff. It enables students to submit complaints directly to relevant academic departments, track resolution statuses in real time, and receive automated notifications upon review and resolution.
 
 ---
 
-## ✨ Key Features
+##  Key Features
 
 - **Role-Based Authentication:** Separate secure login flows for **Students** and **Department Staff / Admins**, with credential verification and account management.
 - **Department-Routed Complaint Submission:** Students submit structured complaints (`title`, `description`, `department`, `attachments`) that are automatically routed to the appropriate department queue.
@@ -14,7 +14,7 @@
 
 ---
 
-## 🛠️ Tech Stack
+##  Tech Stack
 
 - **Frontend:** React.js, Vite, Tailwind CSS, React Router (`react-router-dom`), FontAwesome
 - **Backend & Database:** RESTful API & Relational Database (Users, Departments, Complaints, Resolutions, Notifications)
@@ -22,7 +22,7 @@
 
 ---
 
-## 🔄 System Workflow
+##  System Workflow
 
 1. **Account Provisioning & Login:** College administration provisions accounts (or first-time users register), and users authenticate via credential validation.
 2. **Complaint Submission:** A student submits a complaint; the system saves it with status `SUBMITTED` and routes it to the target department.
@@ -64,7 +64,7 @@ Relational database schema centered around role inheritance (`User` ISA `Student
 ### 4. Sequence Diagram
 Step-by-step interaction timeline between Student, UniVoice System, Database, and Department Staff.
 
-![Sequence Diagram](./IMAGE/sequence.png)
+![Sequence Diagram](./IMAGE/UniVoice_Activity_Diagram.drawio.png)
 
 ---
 
@@ -75,7 +75,7 @@ Cross-functional swimlane workflow covering College Administration, Student, Sys
 
 ---
 
-## 📅 Project Management & Schedule
+## Project Management & Schedule
 
 ### Gantt Chart
 Task allocation and timeline across team members.
@@ -89,7 +89,7 @@ Task allocation and timeline across team members.
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
