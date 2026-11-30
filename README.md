@@ -64,7 +64,7 @@ Relational database schema centered around role inheritance (`User` ISA `Student
 ### 4. Sequence Diagram
 Step-by-step interaction timeline between Student, UniVoice System, Database, and Department Staff.
 
-![Sequence Diagram](./IMAGE/UniVoice_Activity_Diagram.drawio.png)
+![Sequence Diagram](./IMAGE/UniVoice_Sequence.drawio.png)
 
 ---
 
