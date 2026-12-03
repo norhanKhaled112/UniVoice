@@ -3,6 +3,7 @@ import logo from "../assets/image/logo.png";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { faBars, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { supabase } from "../lib/supabaseClient";
 
 function Nav() {
   const { pathname } = useLocation();
@@ -25,6 +26,14 @@ function Nav() {
     setOpen(false);
   }, [pathname]);
 
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    localStorage.removeItem("univoice_user");
+    setCurrentUser(null);
+    setOpen(false);
+    navigate("/login");
+  };
+
   if (pathname === "/login") {
     return null;
   }
@@ -33,21 +42,16 @@ function Nav() {
   const isStaff = currentUser?.role === "Staff";
 
   const links = isStaff
-    ? [
-     
-      { name: "Dashboard", to: "/staff-dashboard" },
-     
-    ]
+    ? [{ name: "Dashboard", to: "/staff-dashboard" }]
     : [
-      { name: "Home", to: "/" },
-      { name: "Complaint", to: "/complaint" },
-      { name: "About Us", to: "/about" },
-      { name: "Profile", to: "/profile" },
-    ];
+        { name: "Home", to: "/" },
+        { name: "Complaint", to: "/complaint" },
+        { name: "About Us", to: "/about" },
+        { name: "Profile", to: "/profile" },
+      ];
 
   return (
     <nav className="sticky top-0 z-50 flex md:grid md:grid-cols-3 items-center justify-between px-5 md:px-12 h-24 md:h-28 bg-white shadow-md shadow-[#1c3d2a1f]">
-    
       <div className="flex items-center justify-start">
         <Link to="/" className="flex items-center">
           <img
@@ -58,14 +62,14 @@ function Nav() {
         </Link>
       </div>
 
-     
       <ul className="hidden md:flex items-center justify-center gap-6 lg:gap-9 text-base lg:text-lg font-medium text-[var(--TextHeroSecondarySecond)]">
         {links.map((link) => (
           <li key={link.to} className="shrink-0">
             <Link
               to={link.to}
-              className={`whitespace-nowrap transition-colors duration-200 hover:opacity-75 ${pathname === link.to ? "font-bold underline underline-offset-8" : ""
-                }`}
+              className={`whitespace-nowrap transition-colors duration-200 hover:opacity-75 ${
+                pathname === link.to ? "font-bold underline underline-offset-8" : ""
+              }`}
             >
               {link.name}
             </Link>
@@ -85,6 +89,15 @@ function Nav() {
           </button>
         )}
 
+        {isLoggedIn && (
+          <button
+            onClick={handleLogout}
+            className="hidden sm:inline-block whitespace-nowrap text-sm md:text-base font-medium text-[var(--TextHeroSecondarySecond)] border-2 border-[var(--TextHeroSecondarySecond)] hover:bg-purple-100/70 px-6 py-2.5 rounded-full transition duration-200 cursor-pointer"
+          >
+            Logout
+          </button>
+        )}
+
         <button
           aria-label="Toggle Menu"
           onClick={() => setOpen(!open)}
@@ -94,7 +107,6 @@ function Nav() {
         </button>
       </div>
 
-     
       {open && (
         <ul className="md:hidden absolute top-full left-0 w-full bg-white border-t border-purple-950/10 flex flex-col items-center gap-5 py-7 shadow-lg z-50 text-lg font-medium text-[var(--TextHeroSecondarySecond)]">
           {links.map((link) => (
@@ -121,6 +133,15 @@ function Nav() {
                 Sign In
               </button>
             </div>
+          )}
+
+          {isLoggedIn && (
+            <button
+              onClick={handleLogout}
+              className="text-sm font-medium text-white bg-[var(--TextHeroSecondarySecond)] px-5 py-2.5 rounded-full"
+            >
+              Logout
+            </button>
           )}
         </ul>
       )}

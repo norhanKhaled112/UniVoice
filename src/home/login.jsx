@@ -7,24 +7,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState } from "react";
-
-// بيانات تجريبية تحاكي الداتا بيز (هتتبدل بالـ API لما تربطي الباك إند)
-const MOCK_DATABASE_USERS = [
-    {
-        name: "Norhan Khaled",
-        uniId: "20230418",
-        email: "student@univoice.edu",
-        password: "123",
-        role: "Student",
-    },
-    {
-        name: "Dr. Ahmed Hassan",
-        uniId: "STF-104",
-        email: "staff@univoice.edu",
-        password: "123",
-        role: "Staff",
-    },
-];
+import { supabase } from "../lib/supabaseClient";
 
 function Login() {
     const navigate = useNavigate();
@@ -32,40 +15,64 @@ function Login() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    const handleLoginSubmit = (e) => {
+    const handleLoginSubmit = async (e) => {
         e.preventDefault();
         setError("");
+        setLoading(true);
 
-        const storedUsers = JSON.parse(
-            localStorage.getItem("univoice_users") || "[]"
-        );
-        const allUsers = [...MOCK_DATABASE_USERS, ...storedUsers];
+        // 1) تسجيل الدخول من Supabase Auth
+        const { data, error: authError } = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+        });
 
-        const matchedUser = allUsers.find(
-            (u) =>
-                u.role.toLowerCase() === role.toLowerCase() &&
-                u.email.toLowerCase() === email.trim().toLowerCase() &&
-                u.password === password
-        );
-
-        if (!matchedUser) {
-            setError(
-                `Invalid ${role.toLowerCase()} email or password. Please check your credentials.`
-            );
+        if (authError) {
+            setError("Invalid email or password. Please check your credentials.");
+            setLoading(false);
             return;
         }
 
-        const { password: _, ...safeUserData } = matchedUser;
-        localStorage.setItem("univoice_user", JSON.stringify(safeUserData));
+        // 2) جلب بروفايل المستخدم (الـ role) من جدول users
+        const { data: profile, error: profileError } = await supabase
+            .from("users")
+            .select("full_name, email, role, university_id, department")
+            .eq("id", data.user.id)
+            .single();
 
-        if (safeUserData.role.toLowerCase() === "staff") {
-            navigate("/staff-dashboard");
-        } else {
-            navigate("/profile");
+        if (profileError || !profile) {
+            await supabase.auth.signOut();
+            setError("Your account has no profile yet. Please contact the administration.");
+            setLoading(false);
+            return;
         }
-    };
 
+        // 3) التأكد إن التاب المختار مطابق للـ role الحقيقي
+        const isStaffSide = profile.role === "staff" || profile.role === "admin";
+        if (isStaffSide !== (role === "Staff")) {
+            await supabase.auth.signOut();
+            setError(`This is not a ${role.toLowerCase()} account.`);
+            setLoading(false);
+            return;
+        }
+
+        // 4) حفظ بيانات العرض (للواجهة بس، الأمان الحقيقي في Supabase)
+        localStorage.setItem(
+            "univoice_user",
+            JSON.stringify({
+                id: data.user.id,
+                name: profile.full_name,
+                uniId: profile.university_id,
+                email: profile.email,
+                department: profile.department,
+                role: isStaffSide ? "Staff" : "Student",
+            })
+        );
+
+        setLoading(false);
+        navigate(isStaffSide ? "/staff-dashboard" : "/profile");
+    };
     return (
         <div className="flex min-h-screen w-full items-center justify-between py-6">
             <div className="hidden lg:block lg:w-1/2">
@@ -148,11 +155,12 @@ function Login() {
                         className="mb-6 h-12 w-full rounded-lg border border-[#adb5bd] bg-transparent px-4 text-white placeholder:text-white/80 focus:border-white focus:outline-none"
                     />
 
-                    <button
+                                       <button
                         type="submit"
-                        className="group mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-white font-bold text-[var(--TextHeroSecondarySecond)] transition hover:bg-[#e1d8f7] cursor-pointer"
+                        disabled={loading}
+                        className="group mb-4 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-white font-bold text-[var(--TextHeroSecondarySecond)] transition hover:bg-[#e1d8f7] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                        <span>Login as {role}</span>
+                        <span>{loading ? "Signing in..." : `Login as ${role}`}</span>
                         <FontAwesomeIcon
                             icon={faArrowRight}
                             className="transition-transform duration-300 group-hover:scale-110"

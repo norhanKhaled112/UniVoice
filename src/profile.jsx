@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "./lib/supabaseClient";
+import { openAttachment } from "./lib/attachments";
 
 function Profile() {
     const navigate = useNavigate();
@@ -7,39 +9,53 @@ function Profile() {
     const [user, setUser] = useState(null);
     const [myComplaints, setMyComplaints] = useState([]);
 
-    const loadStudentData = () => {
-        const savedUser = JSON.parse(localStorage.getItem("univoice_user"));
-        if (!savedUser || savedUser.role?.toLowerCase() !== "student") {
-            navigate("/login");
-            return;
-        }
-        setUser(savedUser);
-
-        const allComplaints =
-            JSON.parse(localStorage.getItem("univoice_complaints")) || [];
-
-        const studentComplaints = allComplaints.filter(
-            (item) =>
-                item.studentEmail?.toLowerCase().trim() ===
-                savedUser.email?.toLowerCase().trim()
-        );
-        setMyComplaints(studentComplaints);
-    };
-
     useEffect(() => {
-        loadStudentData();
+        const loadStudentData = async () => {
+            // لازم يكون فيه جلسة Supabase حقيقية + دور طالب
+            const {
+                data: { user: authUser },
+            } = await supabase.auth.getUser();
+            const savedUser = JSON.parse(localStorage.getItem("univoice_user"));
 
-        // Also update automatically if staff replies in another browser tab
-        const handleStorageSync = (e) => {
-            if (e.key === "univoice_complaints") {
-                loadStudentData();
+            if (!authUser || !savedUser || savedUser.role?.toLowerCase() !== "student") {
+                navigate("/login");
+                return;
             }
+            setUser(savedUser);
+
+            // مفيش فلتر هنا: الـ RLS بيرجّع شكاوي الطالب ده بس
+            const { data, error } = await supabase
+                .from("complaints")
+                .select(
+                    "id, category, subject, description, attachment_url, status, staff_reply, created_at"
+                )
+                .order("created_at", { ascending: false });
+
+            if (error) {
+                console.error("Failed to load complaints:", error);
+                return;
+            }
+
+            setMyComplaints(
+                data.map((c) => ({
+                    id: c.id,
+                    category: c.category,
+                    subject: c.subject,
+                    description: c.description,
+                    file: c.attachment_url,
+                    status: c.status,
+                    reply: c.staff_reply || "",
+                    repliedBy: "",
+                    date: new Date(c.created_at).toLocaleDateString(),
+                }))
+            );
         };
-        window.addEventListener("storage", handleStorageSync);
-        return () => window.removeEventListener("storage", handleStorageSync);
+
+        loadStudentData();
     }, [navigate]);
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
+        await supabase.auth.signOut();
         localStorage.removeItem("univoice_user");
         navigate("/login");
     };
@@ -156,10 +172,21 @@ function Profile() {
                                             <h3 className="mt-2 text-base font-bold text-[var(--TextMain)] sm:text-lg">
                                                 {item.subject}
                                             </h3>
-                                            <p className="mt-0.5 text-xs text-[var(--Text)]">
-                                                Submitted on {item.date}
-                                                {item.file ? ` • Attachment: ${item.file}` : ""}
-                                            </p>
+                                           <p className="mt-0.5 text-xs text-[var(--Text)]">
+    Submitted on {item.date}
+    {item.file && (
+        <>
+            {" • "}
+            <button
+                type="button"
+                onClick={() => openAttachment(item.file)}
+                className="cursor-pointer font-semibold text-[var(--TextHeroSecondaryFirst)] underline"
+            >
+                View attachment
+            </button>
+        </>
+    )}
+</p>
                                         </div>
 
                                         <span

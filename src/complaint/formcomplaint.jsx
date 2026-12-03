@@ -1,7 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "../lib/supabaseClient";
 
 import complaintImg from "../assets/image/form.svg";
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const ALLOWED_TYPES = ["image/png", "image/jpeg", "application/pdf"];
 
 function FormComplaint() {
     const navigate = useNavigate();
@@ -9,45 +13,85 @@ function FormComplaint() {
     const [category, setCategory] = useState("Academic");
     const [subject, setSubject] = useState("");
     const [description, setDescription] = useState("");
-    const [fileName, setFileName] = useState("");
+    const [file, setFile] = useState(null);
     const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
     const handleFileChange = (e) => {
-        const file = e.target.files[0];
-        setFileName(file ? file.name : "");
+        const selected = e.target.files[0];
+        setError("");
+
+        if (!selected) {
+            setFile(null);
+            return;
+        }
+        if (!ALLOWED_TYPES.includes(selected.type)) {
+            setError("Only PNG, JPG, or PDF files are allowed.");
+            e.target.value = "";
+            setFile(null);
+            return;
+        }
+        if (selected.size > MAX_FILE_SIZE) {
+            setError("The file is too large. Maximum size is 5MB.");
+            e.target.value = "";
+            setFile(null);
+            return;
+        }
+        setFile(selected);
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
 
+        const {
+            data: { user },
+        } = await supabase.auth.getUser();
+
         const currentUser = JSON.parse(localStorage.getItem("univoice_user"));
-        if (!currentUser || currentUser.role?.toLowerCase() !== "student") {
+
+        if (!user || currentUser?.role?.toLowerCase() !== "student") {
             setError("Please log in with a student account to submit a complaint.");
             return;
         }
 
-        const existingComplaints =
-            JSON.parse(localStorage.getItem("univoice_complaints")) || [];
+        setLoading(true);
+        let attachmentPath = null;
+        if (file) {
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+            attachmentPath = `${user.id}/${Date.now()}-${safeName}`;
 
-        const newComplaint = {
-            id: Date.now(),
-            studentName: currentUser.name,
-            studentEmail: currentUser.email,
-            category: category,
+            const { error: uploadError } = await supabase.storage
+                .from("attachments")
+                .upload(attachmentPath, file);
+
+            if (uploadError) {
+                console.error(uploadError);
+                setError("Could not upload the attachment. Please try again.");
+                setLoading(false);
+                return;
+            }
+        }
+
+        const { error: insertError } = await supabase.from("complaints").insert({
+            user_id: user.id,
+            category,
             subject: subject.trim(),
             description: description.trim(),
-            file: fileName || null,
-            status: "Pending",
-            reply: "",
-            date: new Date().toLocaleDateString(),
-        };
+            attachment_url: attachmentPath,
+        });
 
-        localStorage.setItem(
-            "univoice_complaints",
-            JSON.stringify([newComplaint, ...existingComplaints])
-        );
+        if (insertError) {
+            console.error(insertError);
+            if (attachmentPath) {
+                await supabase.storage.from("attachments").remove([attachmentPath]);
+            }
+            setError("Could not submit your complaint. Please try again.");
+            setLoading(false);
+            return;
+        }
 
+        setLoading(false);
         navigate("/profile");
     };
 
@@ -91,6 +135,7 @@ function FormComplaint() {
                                 id="subject"
                                 type="text"
                                 required
+                                accept=".png,.jpg,.jpeg,.pdf"
                                 value={subject}
                                 onChange={(e) => setSubject(e.target.value)}
                                 placeholder="Brief title of your complaint or suggestion"
@@ -132,9 +177,9 @@ function FormComplaint() {
                                 onChange={handleFileChange}
                                 className="w-full cursor-pointer text-sm text-[var(--Text)] file:mr-4 file:rounded-lg file:border-0 file:bg-[var(--bgHero)] file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-[var(--TextHeroSecondaryFirst)] hover:file:opacity-90"
                             />
-                            {fileName && (
+                            {file && (
                                 <p className="mt-1.5 text-xs text-[var(--Text)]">
-                                    Selected file: {fileName}
+                                    Selected file: {file.name}
                                 </p>
                             )}
                         </div>
@@ -145,11 +190,12 @@ function FormComplaint() {
                             </p>
                         )}
 
-                        <button
+                                                <button
                             type="submit"
-                            className="w-full cursor-pointer rounded-xl bg-[var(--TextHeroSecondaryFirst)] py-3.5 text-base font-bold text-white transition hover:bg-[var(--TextHeroSecondarySecond)]"
+                            disabled={loading}
+                            className="w-full cursor-pointer rounded-xl bg-[var(--TextHeroSecondaryFirst)] py-3.5 text-base font-bold text-white transition hover:bg-[var(--TextHeroSecondarySecond)] disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            Submit Complaint
+                            {loading ? "Submitting..." : "Submit Complaint"}
                         </button>
                     </form>
                 </div>

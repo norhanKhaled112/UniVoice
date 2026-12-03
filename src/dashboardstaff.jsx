@@ -1,5 +1,36 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "./lib/supabaseClient";
+import { openAttachment } from "./lib/attachments";
+async function fetchComplaints() {
+    const { data, error } = await supabase
+        .from("complaints")
+        .select(
+            `id, category, subject, description, attachment_url, status, staff_reply, created_at,
+             student:users!complaints_user_id_fkey(full_name, email),
+             replier:users!complaints_replied_by_fkey(full_name)`
+        )
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        console.error("Failed to load complaints:", error);
+        return [];
+    }
+
+    return data.map((c) => ({
+        id: c.id,
+        category: c.category,
+        subject: c.subject,
+        description: c.description,
+        file: c.attachment_url,
+        status: c.status,
+        reply: c.staff_reply || "",
+        repliedBy: c.replier?.full_name || "",
+        studentName: c.student?.full_name || "Unknown",
+        studentEmail: c.student?.email || "",
+        date: new Date(c.created_at).toLocaleDateString(),
+    }));
+}
 
 function DashboardStaff() {
     const navigate = useNavigate();
@@ -11,59 +42,91 @@ function DashboardStaff() {
     const [savedNoticeId, setSavedNoticeId] = useState(null);
 
     useEffect(() => {
-       
-        const savedUser = JSON.parse(localStorage.getItem("univoice_user"));
-        if (!savedUser || savedUser.role?.toLowerCase() !== "staff") {
-            navigate("/login");
-            return;
-        }
-        setStaffUser(savedUser);
+        const init = async () => {
+            const {
+                data: { user },
+            } = await supabase.auth.getUser();
+            const savedUser = JSON.parse(localStorage.getItem("univoice_user"));
 
-        
-        const allComplaints =
-            JSON.parse(localStorage.getItem("univoice_complaints")) || [];
-        setComplaints(allComplaints);
+            if (!user || !savedUser || savedUser.role?.toLowerCase() !== "staff") {
+                navigate("/login");
+                return;
+            }
+            setStaffUser(savedUser);
 
-        // Pre-fill reply inputs with any existing replies
-        const initialReplies = {};
-        allComplaints.forEach((c) => {
-            initialReplies[c.id] = c.reply || "";
-        });
-        setReplies(initialReplies);
+            const allComplaints = await fetchComplaints();
+            setComplaints(allComplaints);
+
+            const initialReplies = {};
+            allComplaints.forEach((c) => {
+                initialReplies[c.id] = c.reply || "";
+            });
+            setReplies(initialReplies);
+        };
+
+        init();
     }, [navigate]);
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
+        await supabase.auth.signOut();
         localStorage.removeItem("univoice_user");
         navigate("/login");
     };
 
-   
-    const handleStatusChange = (id, newStatus) => {
-        const updated = complaints.map((item) =>
-            item.id === id ? { ...item, status: newStatus } : item
+    const handleStatusChange = async (id, newStatus) => {
+        const { error } = await supabase
+            .from("complaints")
+            .update({ status: newStatus, replied_by: staffUser.id })
+            .eq("id", id);
+
+        if (error) {
+            console.error(error);
+            alert("Could not update the status. Please try again.");
+            return;
+        }
+
+        setComplaints((prev) =>
+            prev.map((item) =>
+                item.id === id ? { ...item, status: newStatus } : item
+            )
         );
-        setComplaints(updated);
-        localStorage.setItem("univoice_complaints", JSON.stringify(updated));
     };
 
-
-    const handleSendReply = (id) => {
+    const handleSendReply = async (id) => {
         const replyText = (replies[id] || "").trim();
         if (!replyText) return;
 
-        const updated = complaints.map((item) =>
-            item.id === id
-                ? {
-                    ...item,
-                    reply: replyText,
-                    repliedBy: staffUser.name,
-                    status: item.status === "Pending" ? "In Progress" : item.status,
-                }
-                : item
-        );
+        const current = complaints.find((c) => c.id === id);
+        const newStatus =
+            current?.status === "Pending" ? "In Progress" : current?.status;
 
-        setComplaints(updated);
-        localStorage.setItem("univoice_complaints", JSON.stringify(updated));
+        const { error } = await supabase
+            .from("complaints")
+            .update({
+                staff_reply: replyText,
+                replied_by: staffUser.id,
+                status: newStatus,
+            })
+            .eq("id", id);
+
+        if (error) {
+            console.error(error);
+            alert("Could not send the reply. Please try again.");
+            return;
+        }
+
+        setComplaints((prev) =>
+            prev.map((item) =>
+                item.id === id
+                    ? {
+                          ...item,
+                          reply: replyText,
+                          repliedBy: staffUser.name,
+                          status: newStatus,
+                      }
+                    : item
+            )
+        );
 
         setSavedNoticeId(id);
         setTimeout(() => setSavedNoticeId(null), 2500);
@@ -239,13 +302,14 @@ function DashboardStaff() {
                                 </p>
 
                                 {item.file && (
-                                    <p className="mb-4 inline-block rounded-lg border border-[var(--TextHeroSecondaryFirst)]/20 bg-[var(--bgHero)]/50 px-3 py-2 text-xs text-[var(--Text)]">
-                                        Attachment:{" "}
-                                        <span className="font-semibold text-[var(--TextMain)]">
-                                            {item.file}
-                                        </span>
-                                    </p>
-                                )}
+    <button
+        type="button"
+        onClick={() => openAttachment(item.file)}
+        className="mb-4 cursor-pointer rounded-lg border border-[var(--TextHeroSecondaryFirst)]/20 bg-[var(--bgHero)]/50 px-3 py-2 text-xs font-semibold text-[var(--TextHeroSecondaryFirst)] hover:opacity-80"
+    >
+        View attachment
+    </button>
+)}
 
                               
                                 {item.reply && (
