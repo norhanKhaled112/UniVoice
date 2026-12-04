@@ -1,31 +1,36 @@
-# UniVoice 
+# UniVoice
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel-black?style=for-the-badge&logo=vercel)](https://univoice-app.vercel.app/)
 
 **UniVoice** is a student-led university complaint and suggestions platform designed to streamline communication between students and university department staff. It enables students to submit complaints directly to relevant academic departments, track resolution statuses in real time, and receive automated notifications upon review and resolution.
 
+🔗 **Live Demo:** [https://univoice-app.vercel.app/](https://univoice-app.vercel.app/)
+
 ---
 
-##  Key Features
+## Key Features
 
-- **Role-Based Authentication:** Separate secure login flows for **Students** and **Department Staff / Admins**, with credential verification and account management.
-- **Department-Routed Complaint Submission:** Students submit structured complaints (`title`, `description`, `department`, `attachments`) that are automatically routed to the appropriate department queue.
+- **Role-Based Authentication:** Separate secure login flows for **Students** and **Department Staff / Admins** powered by Supabase Auth, with credential verification and role-based routing.
+- **Department-Routed Complaint Submission:** Students submit structured complaints (`title`, `description`, `department`, `attachments`) that are automatically routed to the appropriate department queue, with file attachments stored in Supabase Storage.
 - **Complaint Lifecycle & Status Tracking:** End-to-end tracking across distinct workflow states (`SUBMITTED` → `UNDER_REVIEW` → `RESOLVED`).
-- **Staff Review & Resolution Workflow:** Department staff can inspect pending complaints, update review statuses, and attach official resolution details.
+- **Staff Review & Resolution Workflow:** Department staff can inspect pending complaints, update review statuses, view uploaded attachments via secure signed URLs, and attach official resolution details.
 - **Real-Time Notifications:** Automated notification generation (`isRead`, `sentAt`) triggered whenever a complaint is updated or resolved.
 
 ---
 
-##  Tech Stack
+## Tech Stack
 
 - **Frontend:** React.js, Vite, Tailwind CSS, React Router (`react-router-dom`), FontAwesome
-- **Backend & Database:** RESTful API & Relational Database (Users, Departments, Complaints, Resolutions, Notifications)
+- **Backend & Database:** Supabase (`@supabase/supabase-js`) — PostgreSQL Database, Supabase Auth, Supabase Storage (`attachments` bucket), and Row-Level Security (RLS)
+- **Deployment:** Vercel
 - **System Modeling & Design:** ERD, Data Flow Diagrams (Context & Level 1), UML Sequence & Activity Diagrams, Critical Path Method (CPM)
 
 ---
 
-##  System Workflow
+## System Workflow
 
-1. **Account Provisioning & Login:** College administration provisions accounts (or first-time users register), and users authenticate via credential validation.
-2. **Complaint Submission:** A student submits a complaint; the system saves it with status `SUBMITTED` and routes it to the target department.
+1. **Account Provisioning & Login:** College administration provisions accounts in Supabase Auth, and users authenticate via credential validation with role-based access control.
+2. **Complaint Submission:** A student submits a complaint (and optional attachment uploaded to Supabase Storage); the system saves it in PostgreSQL with status `SUBMITTED` and routes it to the target department.
 3. **Review & Resolution:** Department staff review the complaint (`UNDER_REVIEW`), write resolution details, and mark it `RESOLVED`.
 4. **Student Notification:** Updating the complaint status triggers a notification record delivered to the student's dashboard.
 
@@ -48,12 +53,12 @@ Detailed breakdown across processes `1.0 Manage Accounts and Login`, `2.0 Submit
 ---
 
 ### 3. Entity-Relationship Diagram (ERD)
-Relational database schema centered around role inheritance (`User` ISA `Student` / `DepartmentStaff`) and departmental complaint routing:
-- **`User`:** `userId` (PK), `name`, `email`, `passwordHash`
+Relational database schema backed by Supabase PostgreSQL, centered around role inheritance (`User` ISA `Student` / `DepartmentStaff`) and departmental complaint routing:
+- **`User`:** `userId` (PK), `name`, `email`, `role` (credentials managed via Supabase Auth)
 - **`Student`:** `studentId` (PK, FK → `User`), belongs to a `Department`
 - **`DepartmentStaff`:** `staffId` (PK, FK → `User`), works in a `Department`
 - **`Department`:** `departmentId` (PK), `name`
-- **`Complaint`:** `complaintId` (PK), `title`, `description`, `status`, `createdAt`
+- **`Complaint`:** `complaintId` (PK), `title`, `description`, `attachmentUrl`, `status`, `createdAt`
 - **`Resolution`:** `resolutionId` (PK), `details`, `resolvedAt`
 - **`Notification`:** `notificationId` (PK), `message`, `sentAt`, `isRead`
 
@@ -62,7 +67,7 @@ Relational database schema centered around role inheritance (`User` ISA `Student
 ---
 
 ### 4. Sequence Diagram
-Step-by-step interaction timeline between Student, UniVoice System, Database, and Department Staff.
+Step-by-step interaction timeline between Student, UniVoice System, Supabase Database, and Department Staff.
 
 ![Sequence Diagram](./IMAGE/UniVoice_Sequence.drawio.png)
 
@@ -95,6 +100,7 @@ Task allocation and timeline across team members.
 
 - **Node.js** (v18+ recommended)
 - **npm** or **yarn**
+- A **Supabase** project (with Auth, PostgreSQL tables, and an `attachments` storage bucket configured)
 
 ### Installation
 
