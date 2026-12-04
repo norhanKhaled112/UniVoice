@@ -57,6 +57,7 @@ function Nav() {
           <img
             src={logo}
             alt="UniVoice Logo"
+            fetchPriority="high"
             className="h-16 md:h-28 w-auto object-contain scale-125 md:scale-150 origin-left"
           />
         </Link>
