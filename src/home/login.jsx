@@ -78,7 +78,7 @@ function Login() {
                 <img src={login} alt="Login" className="h-auto w-full" />
             </div>
 
-            <div className="m-auto flex w-full max-w-md flex-col items-center justify-center rounded-2xl bg-[var(--TextHeroSecondaryFirst)] px-6 py-8 sm:px-10 sm:py-10 lg:w-1/3 lg:max-w-none">
+            <div className="m-auto flex w-full max-w-md flex-col items-center justify-center rounded-2xl bg-[var(--TextHeroSecondaryFirst)] px-6 py-8 sm:p-8 lg:w-1/3 lg:max-w-none">
                 <p className="text-center text-2xl font-bold text-white sm:text-3xl">
                     Welcome Back
                 </p>
