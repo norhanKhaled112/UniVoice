@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./lib/supabaseClient";
 import { openAttachment } from "./lib/attachments";
+
 async function fetchComplaints() {
     const { data, error } = await supabase
         .from("complaints")
@@ -67,12 +68,6 @@ function DashboardStaff() {
         init();
     }, [navigate]);
 
-    const handleLogout = async () => {
-        await supabase.auth.signOut();
-        localStorage.removeItem("univoice_user");
-        navigate("/login");
-    };
-
     const handleStatusChange = async (id, newStatus) => {
         const { error } = await supabase
             .from("complaints")
@@ -119,11 +114,11 @@ function DashboardStaff() {
             prev.map((item) =>
                 item.id === id
                     ? {
-                          ...item,
-                          reply: replyText,
-                          repliedBy: staffUser.name,
-                          status: newStatus,
-                      }
+                        ...item,
+                        reply: replyText,
+                        repliedBy: staffUser.name,
+                        status: newStatus,
+                    }
                     : item
             )
         );
@@ -146,7 +141,7 @@ function DashboardStaff() {
         if (status === "In Progress") {
             return "bg-[var(--orange)]/15 text-[var(--orange)] border-[var(--orange)]/35";
         }
-        
+
         return "bg-red-100 text-red-700 border-red-300";
     };
 
@@ -154,33 +149,23 @@ function DashboardStaff() {
         <div className="min-h-screen bg-[#f8f7fc] px-4 py-10 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-5xl space-y-6">
                 {/* Staff Header Card */}
-                <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--TextHeroSecondaryFirst)]/20 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:p-8">
-                    <div>
-                        <span className="mb-2 inline-block rounded-full bg-[var(--bgHero)] px-3 py-1 text-xs font-semibold text-[var(--TextHeroSecondaryFirst)]">
-                            Administration Portal
-                        </span>
-                        <h1 className="text-2xl font-bold text-[var(--TextHero)] sm:text-3xl">
-                            Staff Dashboard
-                        </h1>
-                        <p className="mt-1 text-sm text-[var(--Text)]">
-                            Logged in as{" "}
-                            <span className="font-semibold text-[var(--TextMain)]">
-                                {staffUser.name}
-                            </span>{" "}
-                            ({staffUser.email})
-                        </p>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="cursor-pointer self-start rounded-xl border border-[var(--TextHeroSecondaryFirst)]/30 px-4 py-2.5 text-sm font-semibold text-[var(--TextHeroSecondarySecond)] transition hover:bg-[var(--bgHero)] sm:self-auto"
-                    >
-                        Logout
-                    </button>
+                <div className="rounded-2xl border border-[var(--TextHeroSecondaryFirst)]/20 bg-white p-6 shadow-sm sm:p-8">
+                    <span className="mb-2 inline-block rounded-full bg-[var(--bgHero)] px-3 py-1 text-xs font-semibold text-[var(--TextHeroSecondaryFirst)]">
+                        Administration Portal
+                    </span>
+                    <h1 className="text-2xl font-bold text-[var(--TextHero)] sm:text-3xl">
+                        Staff Dashboard
+                    </h1>
+                    <p className="mt-1 text-sm text-[var(--Text)]">
+                        Logged in as{" "}
+                        <span className="font-semibold text-[var(--TextMain)]">
+                            {staffUser.name}
+                        </span>{" "}
+                        ({staffUser.email})
+                    </p>
                 </div>
 
-           
+                {/* Summary Stats */}
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <div className="rounded-xl border border-[var(--TextHeroSecondaryFirst)]/15 bg-white p-4 text-center shadow-sm">
                         <p className="text-2xl font-bold text-[var(--TextHero)]">
@@ -216,7 +201,7 @@ function DashboardStaff() {
                     </div>
                 </div>
 
-              
+                {/* Status Filter Tabs */}
                 <div className="flex flex-wrap gap-2">
                     {["All", "Pending", "In Progress", "Resolved"].map((tab) => (
                         <button
@@ -233,7 +218,7 @@ function DashboardStaff() {
                     ))}
                 </div>
 
-               
+                {/* Complaints List */}
                 {filteredComplaints.length === 0 ? (
                     <div className="rounded-2xl border border-[var(--TextHeroSecondaryFirst)]/15 bg-white p-10 text-center text-sm text-[var(--Text)]">
                         No complaints found in this category.
@@ -245,7 +230,6 @@ function DashboardStaff() {
                                 key={item.id}
                                 className="rounded-2xl border border-[var(--TextHeroSecondaryFirst)]/20 bg-white p-6 shadow-sm"
                             >
-                             
                                 <div className="mb-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                                     <div>
                                         <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -273,7 +257,6 @@ function DashboardStaff() {
                                         </p>
                                     </div>
 
-                                   
                                     <div className="flex shrink-0 items-center gap-2">
                                         <label
                                             htmlFor={`status-${item.id}`}
@@ -296,22 +279,30 @@ function DashboardStaff() {
                                     </div>
                                 </div>
 
-                            
                                 <p className="mb-4 text-sm leading-relaxed text-[var(--TextMain)]">
                                     {item.description}
                                 </p>
 
-                                {item.file && (
-    <button
-        type="button"
-        onClick={() => openAttachment(item.file)}
-        className="mb-4 cursor-pointer rounded-lg border border-[var(--TextHeroSecondaryFirst)]/20 bg-[var(--bgHero)]/50 px-3 py-2 text-xs font-semibold text-[var(--TextHeroSecondaryFirst)] hover:opacity-80"
-    >
-        View attachment
-    </button>
-)}
+                                {item.file &&
+                                    (/^https?:\/\//i.test(item.file.trim()) ? (
+                                        <a
+                                            href={item.file.trim()}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="mb-4 inline-block rounded-lg border border-[var(--TextHeroSecondaryFirst)]/20 bg-[var(--bgHero)]/50 px-3 py-2 text-xs font-semibold text-[var(--TextHeroSecondaryFirst)] hover:opacity-80"
+                                        >
+                                            View attachment
+                                        </a>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => openAttachment(item.file)}
+                                            className="mb-4 cursor-pointer rounded-lg border border-[var(--TextHeroSecondaryFirst)]/20 bg-[var(--bgHero)]/50 px-3 py-2 text-xs font-semibold text-[var(--TextHeroSecondaryFirst)] hover:opacity-80"
+                                        >
+                                            View attachment
+                                        </button>
+                                    ))}
 
-                              
                                 {item.reply && (
                                     <div className="mb-4 rounded-xl border border-[var(--TextHeroSecondaryFirst)]/25 bg-[var(--bgHero)] p-4 text-sm text-[var(--TextMain)]">
                                         <p className="mb-1 font-semibold text-[var(--TextHeroSecondarySecond)]">
@@ -322,7 +313,6 @@ function DashboardStaff() {
                                     </div>
                                 )}
 
-                             
                                 <div className="border-t border-[var(--TextHeroSecondaryFirst)]/15 pt-3">
                                     <label
                                         htmlFor={`reply-${item.id}`}

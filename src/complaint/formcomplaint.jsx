@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
+import { uploadImageAsWebPToImgBB } from "../lib/imgbbUpload";
 
 import complaintImg from "../assets/image/form.svg";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const ALLOWED_TYPES = ["image/png", "image/jpeg", "application/pdf"];
+const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 function FormComplaint() {
     const navigate = useNavigate();
@@ -26,7 +27,7 @@ function FormComplaint() {
             return;
         }
         if (!ALLOWED_TYPES.includes(selected.type)) {
-            setError("Only PNG, JPG, or PDF files are allowed.");
+            setError("Only PNG, JPG, or WebP images are allowed.");
             e.target.value = "";
             setFile(null);
             return;
@@ -56,18 +57,14 @@ function FormComplaint() {
         }
 
         setLoading(true);
-        let attachmentPath = null;
+        let attachmentUrl = null;
+
         if (file) {
-            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-            attachmentPath = `${user.id}/${Date.now()}-${safeName}`;
-
-            const { error: uploadError } = await supabase.storage
-                .from("attachments")
-                .upload(attachmentPath, file);
-
-            if (uploadError) {
-                console.error(uploadError);
-                setError("Could not upload the attachment. Please try again.");
+            try {
+                attachmentUrl = await uploadImageAsWebPToImgBB(file, 0.85);
+            } catch (uploadErr) {
+                console.error(uploadErr);
+                setError("Could not upload the image. Please try again.");
                 setLoading(false);
                 return;
             }
@@ -78,14 +75,11 @@ function FormComplaint() {
             category,
             subject: subject.trim(),
             description: description.trim(),
-            attachment_url: attachmentPath,
+            attachment_url: attachmentUrl,
         });
 
         if (insertError) {
             console.error(insertError);
-            if (attachmentPath) {
-                await supabase.storage.from("attachments").remove([attachmentPath]);
-            }
             setError("Could not submit your complaint. Please try again.");
             setLoading(false);
             return;
@@ -98,10 +92,8 @@ function FormComplaint() {
     return (
         <div className="mx-auto my-8 w-full max-w-7xl px-4 sm:px-8 lg:px-12">
             <div className="flex flex-col items-center justify-between gap-8 lg:flex-row lg:items-start">
-               
                 <div className="w-full rounded-2xl border border-[var(--TextHeroSecondaryFirst)]/20 bg-white p-6 shadow-sm sm:p-10 lg:w-2/3">
                     <form onSubmit={handleSubmit} className="space-y-6">
-                     
                         <div>
                             <label
                                 htmlFor="category"
@@ -123,7 +115,6 @@ function FormComplaint() {
                             </select>
                         </div>
 
-                        
                         <div>
                             <label
                                 htmlFor="subject"
@@ -135,7 +126,6 @@ function FormComplaint() {
                                 id="subject"
                                 type="text"
                                 required
-                                accept=".png,.jpg,.jpeg,.pdf"
                                 value={subject}
                                 onChange={(e) => setSubject(e.target.value)}
                                 placeholder="Brief title of your complaint or suggestion"
@@ -143,7 +133,6 @@ function FormComplaint() {
                             />
                         </div>
 
-                       
                         <div>
                             <label
                                 htmlFor="description"
@@ -162,7 +151,6 @@ function FormComplaint() {
                             />
                         </div>
 
-                        
                         <div>
                             <label
                                 htmlFor="attachment"
@@ -174,6 +162,7 @@ function FormComplaint() {
                             <input
                                 id="attachment"
                                 type="file"
+                                accept=".png,.jpg,.jpeg,.webp"
                                 onChange={handleFileChange}
                                 className="w-full cursor-pointer text-sm text-[var(--Text)] file:mr-4 file:rounded-lg file:border-0 file:bg-[var(--bgHero)] file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-[var(--TextHeroSecondaryFirst)] hover:file:opacity-90"
                             />
@@ -190,7 +179,7 @@ function FormComplaint() {
                             </p>
                         )}
 
-                                                <button
+                        <button
                             type="submit"
                             disabled={loading}
                             className="w-full cursor-pointer rounded-xl bg-[var(--TextHeroSecondaryFirst)] py-3.5 text-base font-bold text-white transition hover:bg-[var(--TextHeroSecondarySecond)] disabled:cursor-not-allowed disabled:opacity-60"
@@ -200,7 +189,6 @@ function FormComplaint() {
                     </form>
                 </div>
 
-               
                 <div className="hidden lg:flex lg:w-1/3 lg:items-center lg:justify-center lg:pt-8">
                     <img
                         src={complaintImg}

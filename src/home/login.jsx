@@ -22,7 +22,7 @@ function Login() {
         setError("");
         setLoading(true);
 
-        // 1) تسجيل الدخول من Supabase Auth
+        
         const { data, error: authError } = await supabase.auth.signInWithPassword({
             email: email.trim(),
             password,
@@ -34,7 +34,7 @@ function Login() {
             return;
         }
 
-        // 2) جلب بروفايل المستخدم (الـ role) من جدول users
+    
         const { data: profile, error: profileError } = await supabase
             .from("users")
             .select("full_name, email, role, university_id, department")
@@ -48,7 +48,6 @@ function Login() {
             return;
         }
 
-        // 3) التأكد إن التاب المختار مطابق للـ role الحقيقي
         const isStaffSide = profile.role === "staff" || profile.role === "admin";
         if (isStaffSide !== (role === "Staff")) {
             await supabase.auth.signOut();
@@ -57,7 +56,7 @@ function Login() {
             return;
         }
 
-        // 4) حفظ بيانات العرض (للواجهة بس، الأمان الحقيقي في Supabase)
+        
         localStorage.setItem(
             "univoice_user",
             JSON.stringify({

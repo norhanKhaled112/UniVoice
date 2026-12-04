@@ -11,7 +11,6 @@ function Profile() {
 
     useEffect(() => {
         const loadStudentData = async () => {
-            // لازم يكون فيه جلسة Supabase حقيقية + دور طالب
             const {
                 data: { user: authUser },
             } = await supabase.auth.getUser();
@@ -23,12 +22,12 @@ function Profile() {
             }
             setUser(savedUser);
 
-            // مفيش فلتر هنا: الـ RLS بيرجّع شكاوي الطالب ده بس
             const { data, error } = await supabase
                 .from("complaints")
                 .select(
                     "id, category, subject, description, attachment_url, status, staff_reply, created_at"
                 )
+                .eq("user_id", authUser.id)
                 .order("created_at", { ascending: false });
 
             if (error) {
@@ -172,21 +171,32 @@ function Profile() {
                                             <h3 className="mt-2 text-base font-bold text-[var(--TextMain)] sm:text-lg">
                                                 {item.subject}
                                             </h3>
-                                           <p className="mt-0.5 text-xs text-[var(--Text)]">
-    Submitted on {item.date}
-    {item.file && (
-        <>
-            {" • "}
-            <button
-                type="button"
-                onClick={() => openAttachment(item.file)}
-                className="cursor-pointer font-semibold text-[var(--TextHeroSecondaryFirst)] underline"
-            >
-                View attachment
-            </button>
-        </>
-    )}
-</p>
+                                            <p className="mt-0.5 text-xs text-[var(--Text)]">
+                                                Submitted on {item.date}
+                                                {item.file && (
+                                                    <>
+                                                        {" • "}
+                                                        {/^https?:\/\//i.test(item.file.trim()) ? (
+                                                            <a
+                                                                href={item.file.trim()}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="font-semibold text-[var(--TextHeroSecondaryFirst)] underline"
+                                                            >
+                                                                View attachment
+                                                            </a>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openAttachment(item.file)}
+                                                                className="cursor-pointer font-semibold text-[var(--TextHeroSecondaryFirst)] underline"
+                                                            >
+                                                                View attachment
+                                                            </button>
+                                                        )}
+                                                    </>
+                                                )}
+                                            </p>
                                         </div>
 
                                         <span
