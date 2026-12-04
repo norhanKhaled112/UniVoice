@@ -80,4 +80,57 @@ Detailed breakdown across processes `1.0 Manage Accounts and Login`, `2.0 Submit
 
 ### 3. Entity-Relationship Diagram (ERD)
 Relational database schema backed by Supabase PostgreSQL, centered around role inheritance (`User` ISA `Student` / `DepartmentStaff`) and departmental complaint routing:
-- **`User`:** `userId` (PK), `name
+- **`User`:** `userId` (PK), `name`, `email`, `role` (credentials managed via Supabase Auth)
+- **`Student`:** `studentId` (PK, FK → `User`), belongs to a `Department`
+- **`DepartmentStaff`:** `staffId` (PK, FK → `User`), works in a `Department`
+- **`Department`:** `departmentId` (PK), `name`
+- **`Complaint`:** `complaintId` (PK), `title`, `description`, `attachmentUrl`, `status`, `createdAt`
+- **`Resolution`:** `resolutionId` (PK), `details`, `resolvedAt`
+- **`Notification`:** `notificationId` (PK), `message`, `sentAt`, `isRead`
+
+![Entity-Relationship Diagram](./IMAGE/UniVoice_ERD_Admin.drawio.png)
+
+---
+
+### 4. Sequence Diagram
+Step-by-step interaction timeline between Student, UniVoice System, Supabase Database, and Department Staff.
+
+![Sequence Diagram](./IMAGE/UniVoice_Sequence.drawio.png)
+
+---
+
+### 5. Activity Diagram
+Cross-functional swimlane workflow covering College Administration, Student, System, and Admin.
+
+![Activity Diagram](./IMAGE/UniVoice_Activity_Diagram.drawio.png)
+
+---
+
+## Project Management & Schedule
+
+### Gantt Chart
+Task allocation and timeline across team members.
+
+![Gantt Chart](./IMAGE/GanntChart.png)
+
+### Critical Path Method (CPM)
+54-day delivery schedule along the critical path: `Requirement → System Analysis → UI/UX → Backend → Testing → Documentation`.
+
+![Critical Path Method](./IMAGE/criticalpath.png)
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js** (v18+ recommended)
+- **npm** or **yarn**
+- A **Supabase** project (with Auth, PostgreSQL tables, and an `attachments` storage bucket configured)
+
+### Installation
+
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/norhanKhaled112/UniVoice.git](https://github.com/norhanKhaled112/UniVoice.git)
+   cd UniVoice
