@@ -13,13 +13,15 @@ function Hero() {
         e.preventDefault();
         if (leaving) return;
         setLeaving(true);
-        setTimeout(() => navigate("/login"), 220);
+        setTimeout(() => navigate("/login"), 260);
     };
 
     return (
         <div
-            className={`flex min-h-[calc(100vh-80px)] w-full items-center justify-between overflow-hidden bg-gradient-to-br from-[#f6f2ff] via-white to-[#eee6ff] px-6 py-12 transition-all duration-200 ease-out motion-reduce:transition-none lg:px-16 ${
-                leaving ? "pointer-events-none translate-y-2 opacity-0" : "translate-y-0 opacity-100"
+            className={`flex min-h-[calc(100vh-80px)] w-full items-center justify-between overflow-hidden bg-gradient-to-br from-[#f6f2ff] via-white to-[#eee6ff] px-6 py-12 transition-all duration-300 ease-out motion-reduce:transition-none lg:px-16 ${
+                leaving
+                    ? "pointer-events-none -translate-x-16 opacity-0"
+                    : "translate-x-0 opacity-100"
             }`}
         >
             <div className="mx-auto w-full max-w-2xl text-center lg:mx-0 lg:w-[45%] lg:text-left">
